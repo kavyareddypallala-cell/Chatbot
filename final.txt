@@ -1,0 +1,362 @@
+const express = require("express");
+const sqlite3 = require("sqlite3").verbose();
+const bodyParser = require("body-parser");
+
+const app = express();
+app.use(bodyParser.json());
+
+const db = new sqlite3.Database("water_reports.db");
+
+db.run(`
+CREATE TABLE IF NOT EXISTS reports(
+id INTEGER PRIMARY KEY AUTOINCREMENT,
+issue TEXT,
+description TEXT,
+lat REAL,
+lng REAL,
+status TEXT DEFAULT 'Pending',
+response TEXT DEFAULT 'No response yet'
+)
+`);
+
+app.get("/", (req,res)=>{
+res.send(`
+<!DOCTYPE html>
+<html>
+<head>
+<title>Urban Water Quality Monitor</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<style>
+
+body{
+font-family:Arial;
+margin:0;
+background:#eef3f7;
+}
+
+header{
+background:#0a5ea8;
+color:white;
+padding:15px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+.menu{
+cursor:pointer;
+font-size:25px;
+}
+
+nav{
+display:none;
+background:#fff;
+position:absolute;
+top:60px;
+left:0;
+width:200px;
+box-shadow:0 2px 6px rgba(0,0,0,0.2);
+}
+
+nav a{
+display:block;
+padding:12px;
+text-decoration:none;
+color:black;
+border-bottom:1px solid #ddd;
+}
+
+nav a:hover{
+background:#f2f2f2;
+}
+
+.container{
+padding:20px;
+}
+
+input,select,textarea{
+width:100%;
+padding:10px;
+margin-top:10px;
+}
+
+button{
+margin-top:15px;
+padding:10px;
+background:#0a5ea8;
+color:white;
+border:none;
+cursor:pointer;
+}
+
+#map{
+height:400px;
+margin-top:20px;
+}
+
+.card{
+background:white;
+padding:15px;
+margin:10px 0;
+box-shadow:0 2px 5px rgba(0,0,0,0.2);
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+<span class="menu" onclick="toggleMenu()">☰</span>
+<h2>Water Quality Monitor</h2>
+
+<select>
+<option>English</option>
+<option>தமிழ்</option>
+<option>Hindi</option>
+</select>
+
+</header>
+
+<nav id="nav">
+<a onclick="showPage('report')">Report Issue</a>
+<a onclick="showPage('map')">Risk Map</a>
+<a onclick="showPage('responses')">Authority Responses</a>
+<a onclick="showPage('dashboard')">Dashboard</a>
+</nav>
+
+<div class="container">
+
+<div id="reportPage">
+
+<h2>Report Water Issue</h2>
+
+<label>Issue Type</label>
+<select id="issue">
+<option>Dirty Water</option>
+<option>Fish Smell</option>
+<option>Chemical Smell</option>
+<option>Color Change</option>
+</select>
+
+<label>Description</label>
+<textarea id="description"></textarea>
+
+<button onclick="getLocation()">Get GPS Location</button>
+
+<p id="locationText"></p>
+
+<button onclick="submitReport()">Submit Report</button>
+
+</div>
+
+
+<div id="confirmationPage" style="display:none">
+
+<h2>Report Submitted Successfully</h2>
+<p>Your report has been sent to authorities.</p>
+
+</div>
+
+
+<div id="mapPage" style="display:none">
+
+<h2>Risk Map</h2>
+
+<div id="map"></div>
+
+</div>
+
+
+<div id="responsesPage" style="display:none">
+
+<h2>Authority Responses</h2>
+
+<div id="responses"></div>
+
+</div>
+
+
+<div id="dashboardPage" style="display:none">
+
+<h2>Dashboard</h2>
+
+<div id="dashboard"></div>
+
+</div>
+
+
+</div>
+
+<script>
+
+let lat=0;
+let lng=0;
+let map;
+
+function toggleMenu(){
+let nav=document.getElementById("nav");
+nav.style.display=nav.style.display==="block"?"none":"block";
+}
+
+function showPage(page){
+
+document.getElementById("reportPage").style.display="none";
+document.getElementById("mapPage").style.display="none";
+document.getElementById("responsesPage").style.display="none";
+document.getElementById("dashboardPage").style.display="none";
+document.getElementById("confirmationPage").style.display="none";
+
+if(page==="report")document.getElementById("reportPage").style.display="block";
+if(page==="map"){document.getElementById("mapPage").style.display="block";loadMap();}
+if(page==="responses"){document.getElementById("responsesPage").style.display="block";loadResponses();}
+if(page==="dashboard"){document.getElementById("dashboardPage").style.display="block";loadDashboard();}
+
+}
+
+function getLocation(){
+
+navigator.geolocation.getCurrentPosition((pos)=>{
+lat=pos.coords.latitude;
+lng=pos.coords.longitude;
+
+document.getElementById("locationText").innerText="Location: "+lat+","+lng;
+});
+
+}
+
+function submitReport(){
+
+let issue=document.getElementById("issue").value;
+let description=document.getElementById("description").value;
+
+fetch("/report",{
+method:"POST",
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({issue,description,lat,lng})
+})
+.then(res=>res.json())
+.then(data=>{
+
+document.getElementById("reportPage").style.display="none";
+document.getElementById("confirmationPage").style.display="block";
+
+});
+
+}
+
+function loadMap(){
+
+if(!map){
+map=L.map('map').setView([20.59,78.96],5);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+maxZoom:18
+}).addTo(map);
+}
+
+fetch("/reports")
+.then(res=>res.json())
+.then(data=>{
+
+data.forEach(r=>{
+
+L.marker([r.lat,r.lng])
+.addTo(map)
+.bindPopup(r.issue);
+
+});
+
+});
+
+}
+
+function loadResponses(){
+
+fetch("/reports")
+.then(res=>res.json())
+.then(data=>{
+
+let html="";
+
+data.forEach(r=>{
+
+html+=\`
+<div class="card">
+<b>Issue:</b> \${r.issue}<br>
+<b>Status:</b> \${r.status}<br>
+<b>Authority Response:</b> \${r.response}
+</div>
+\`;
+
+});
+
+document.getElementById("responses").innerHTML=html;
+
+});
+
+}
+
+function loadDashboard(){
+
+fetch("/reports")
+.then(res=>res.json())
+.then(data=>{
+
+let html="<h3>Total Reports: "+data.length+"</h3>";
+
+data.forEach(r=>{
+
+html+=\`
+<div class="card">
+Issue: \${r.issue}<br>
+Location: \${r.lat},\${r.lng}<br>
+Status: \${r.status}
+</div>
+\`;
+
+});
+
+document.getElementById("dashboard").innerHTML=html;
+
+});
+
+}
+
+</script>
+
+</body>
+</html>
+`);
+});
+
+
+app.post("/report",(req,res)=>{
+
+const {issue,description,lat,lng}=req.body;
+
+db.run(
+"INSERT INTO reports(issue,description,lat,lng) VALUES(?,?,?,?)",
+[issue,description,lat,lng]
+);
+
+res.json({status:"ok"});
+
+});
+
+
+app.get("/reports",(req,res)=>{
+
+db.all("SELECT * FROM reports",(err,rows)=>{
+res.json(rows);
+});
+
+});
+
+
+app.listen(3000,()=>{
+console.log("Server running on http://localhost:3000");
+});

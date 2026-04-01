@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MindMate AI 💙</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --text-color: #2d3748;
+            --bot-bubble: #ffffff;
+            --user-bubble: #4fd1c5;
+            --user-text: #ffffff;
+            --accent: #3182ce;
+            --accent-hover: #2b6cb0;
+            --danger: #e53e3e;
+            --success: #48bb78;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-color: #1a202c;
+                --text-color: #e2e8f0;
+                --bot-bubble: #2d3748;
+                --user-bubble: #3182ce;
+                --user-text: #ffffff;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        header {
+            padding: 20px;
+            text-align: center;
+            background: var(--bot-bubble);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            z-index: 10;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            color: var(--accent);
+            margin-bottom: 5px;
+        }
+
+        header p {
+            font-size: 0.95rem;
+            opacity: 0.8;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            padding: 15px;
+            background: var(--bot-bubble);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.03);
+            z-index: 9;
+        }
+
+        .btn-control {
+            padding: 18px 28px;
+            border: none;
+            border-radius: 35px;
+            font-size: 1.15rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: white;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-control:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn-control:active {
+            transform: translateY(0);
+        }
+
+        #audio-toggle {
+            background: var(--danger);
+        }
+
+        #audio-toggle.active {
+            background: var(--success);
+        }
+
+        #mic-toggle {
+            background: var(--accent);
+        }
+
+        #mic-toggle.active {
+            background: var(--danger);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(229, 62, 62, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(229, 62, 62, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(229, 62, 62, 0); }
+        }
+
+        #chat-container {
+            flex: 1;
+            padding: 25px 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 15px 22px;
+            border-radius: 24px;
+            font-size: 1.1rem;
+            line-height: 1.5;
+            position: relative;
+            animation: fadeIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .bot-message {
+            background: var(--bot-bubble);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.06);
+        }
+
+        .user-message {
+            background: var(--user-bubble);
+            color: var(--user-text);
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+        }
+
+        .input-area {
+            padding: 20px;
+            background: var(--bot-bubble);
+            display: flex;
+            gap: 12px;
+            box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.05);
+            z-index: 10;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 16px 24px;
+            border: 2px solid transparent;
+            border-radius: 30px;
+            font-size: 1.05rem;
+            background: var(--bg-color);
+            color: var(--text-color);
+            transition: all 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.2);
+        }
+
+        .btn-send {
+            padding: 0 35px;
+            border: none;
+            border-radius: 30px;
+            background: var(--accent);
+            color: white;
+            font-size: 1.25rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-send:hover {
+            background: var(--accent-hover);
+        }
+
+        .quick-replies {
+            display: flex;
+            gap: 12px;
+            padding: 0 20px 10px 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn-quick {
+            padding: 16px 24px;
+            background: var(--user-bubble);
+            color: var(--user-text);
+            border: none;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.15);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-quick:hover {
+            background: #38b2ac;
+        }
+
+        .dwell-progress {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.8);
+            width: 0%;
+            transition: width 2s linear;
+        }
+
+        body.disable-motor-mode .btn-control {
+            padding: 12px 20px;
+            font-size: 0.95rem;
+        }
+        body.disable-motor-mode .btn-send {
+            padding: 0 25px;
+            font-size: 1.05rem;
+        }
+
+        /* Accessibility focus styles */
+        button:focus-visible, input:focus-visible {
+            outline: 3px solid var(--accent);
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>MindMate AI 💙</h1>
+        <p>A safe, accessible space for you.</p>
+    </header>
+
+    <div class="controls">
+        <button id="audio-toggle" class="btn-control" onclick="toggleAudio()" aria-pressed="false" aria-label="Toggle Voice Output">
+            <span class="icon">🔇</span> <span class="text">Enable Audio Output</span>
+        </button>
+        <button id="mic-toggle" class="btn-control" onclick="toggleRecognition()" aria-pressed="false" aria-label="Toggle Microphone Input">
+            <span class="icon">🎤</span> <span class="text">Speak to Me</span>
+        </button>
+    </div>
+
+    <div id="chat-container" aria-live="polite" aria-atomic="false">
+        <!-- Messages appended here -->
+    </div>
+
+    <div class="quick-replies" id="quick-replies-container">
+        <button class="btn-quick" onclick="sendQuickReply('I feel stressed 😟')">Stressed 😟</button>
+        <button class="btn-quick" onclick="sendQuickReply('I feel lonely 😔')">Lonely 😔</button>
+        <button class="btn-quick" onclick="sendQuickReply('Help me breathe 🌬️')">Breathe 🌬️</button>
+    </div>
+
+    <div class="input-area">
+        <input type="text" id="user-input" placeholder="Type a message here..." aria-label="Type your message to MindMate" onkeypress="handleEnter(event)">
+        <button class="btn-send" onclick="sendMessage()" aria-label="Send message">Send</button>
+    </div>
+
+    <script>
+        // --- State ---
+        let audioEnabled = false;
+        let motorModeEnabled = true;
+        let isListening = false;
+        const synth = window.speechSynthesis;
+        let recognition = null;
+        let botVoice = null;
+
+        // --- Voices Setup ---
+        function setVoice() {
+            const voices = synth.getVoices();
+            const englishVoices = voices.filter(v => v.lang.startsWith('en'));
+            // Try to find a calming voice (often female or natural-sounding)
+            botVoice = englishVoices.find(v => v.name.includes("Female") || v.name.includes("Natural") || v.name.includes("Google")) || englishVoices[0];
+        }
+
+        if (synth.onvoiceschanged !== undefined) {
+            synth.onvoiceschanged = setVoice;
+        } else {
+            setVoice();
+        }
+
+        // --- Audio System ---
+        function speak(text) {
+            if (!audioEnabled || !synth) return;
+            
+            synth.cancel(); // Stop current speech to avoid overlap
+            
+            const speech = new SpeechSynthesisUtterance(text);
+            if (botVoice) speech.voice = botVoice;
+            speech.lang = "en-US";
+            speech.rate = 0.95; // Slightly slower for calmer tone
+            speech.pitch = 1.05;
+            
+            synth.speak(speech);
+        }
+
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            const btn = document.getElementById("audio-toggle");
+            const icon = btn.querySelector('.icon');
+            const text = btn.querySelector('.text');
+
+            if (audioEnabled) {
+                btn.classList.add("active");
+                btn.setAttribute("aria-pressed", "true");
+                icon.textContent = "🔊";
+                text.textContent = "Audio ON";
+                // Only speak the welcome if we just turned it on
+                speak("Audio mode is enabled. I can talk with you now.");
+            } else {
+                btn.classList.remove("active");
+                btn.setAttribute("aria-pressed", "false");
+                icon.textContent = "🔇";
+                text.textContent = "Audio OFF";
+                synth.cancel();
+            }
+        }
+
+        // --- Speech Recognition ---
+        function setupRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                console.warn("Speech recognition not supported in this browser.");
+                return null;
+            }
+            const rec = new SpeechRecognition();
+            rec.lang = 'en-US';
+            rec.interimResults = false;
+            rec.maxAlternatives = 1;
+
+            rec.onresult = function(event) {
+                const speechResult = event.results[0][0].transcript;
+                document.getElementById("user-input").value = speechResult;
+                sendMessage();
+            };
+
+            rec.onend = function() {
+                isListening = false;
+                updateMicUI();
+            };
+
+            rec.onerror = function(event) {
+                console.error("Speech error", event.error);
+                isListening = false;
+                updateMicUI();
+            };
+
+            return rec;
+        }
+
+        function toggleRecognition() {
+            if (!recognition) {
+                recognition = setupRecognition();
+                if (!recognition) {
+                    alert("Sorry, your browser doesn't support the speech recognition feature.");
+                    return;
+                }
+            }
+
+            if (isListening) {
+                recognition.stop();
+            } else {
+                try {
+                    recognition.start();
+                    isListening = true;
+                } catch(e) {
+                    // sometimes throwing error if already started
+                }
+            }
+            updateMicUI();
+        }
+
+        function updateMicUI() {
+            const btn = document.getElementById("mic-toggle");
+            const icon = btn.querySelector('.icon');
+            const text = btn.querySelector('.text');
+            if (isListening) {
+                btn.classList.add("active");
+                btn.setAttribute("aria-pressed", "true");
+                icon.textContent = "🛑";
+                text.textContent = "Listening...";
+            } else {
+                btn.classList.remove("active");
+                btn.setAttribute("aria-pressed", "false");
+                icon.textContent = "🎤";
+                text.textContent = "Speak to Me";
+            }
+        }
+
+        // --- Chat Interaction ---
+        function addMessage(text, isUser) {
+            const container = document.getElementById("chat-container");
+            const div = document.createElement("div");
+            div.className = "message " + (isUser ? "user-message" : "bot-message");
+            div.innerText = text;
+            container.appendChild(div);
+            
+            // Auto-scroll
+            container.scrollTop = container.scrollHeight;
+
+            if (!isUser) {
+                speak(text);
+            }
+        }
+
+        // Simple mock responses for MindMate
+        const aiReplies = [
+            "I hear you, and it is completely understandable to feel that way.",
+            "That sounds like a lot to handle all at once. Please remember it's okay to take a moment just for yourself.",
+            "You are definitely not alone in feeling this way. I'm right here with you.",
+            "Would you like to try a quick, relaxing breathing exercise together? 🌬️",
+            "I'm listening closely. If there's a small step you're feeling good about, I'd love to hear it.",
+            "It is completely okay to feel stressed right now. Let's take it one step at a time."
+        ];
+
+        let messageCount = 0;
+
+        function sendMessage() {
+            const input = document.getElementById("user-input");
+            const text = input.value.trim();
+            if (!text) return;
+            
+            addMessage(text, true);
+            input.value = "";
+
+            // Simulate MindMate typing/processing delay
+            setTimeout(() => {
+                let reply = "";
+                const lowerText = text.toLowerCase();
+                
+                if (lowerText.includes("disable") && (lowerText.includes("motor") || lowerText.includes("accessibility") || lowerText.includes("mode"))) {
+                    document.body.classList.add('disable-motor-mode');
+                    motorModeEnabled = false;
+                    const quickReplies = document.getElementById("quick-replies-container");
+                    if(quickReplies) quickReplies.style.display = 'none';
+                    reply = "I have disabled Motor Accessibility Mode. The buttons are back to normal size, and auto-click is turned off.";
+                } else if (lowerText.includes("enable") && (lowerText.includes("motor") || lowerText.includes("accessibility"))) {
+                    document.body.classList.remove('disable-motor-mode');
+                    motorModeEnabled = true;
+                    const quickReplies = document.getElementById("quick-replies-container");
+                    if(quickReplies) quickReplies.style.display = 'flex';
+                    reply = "Motor Accessibility Mode is enabled. Auto-click and enlarged buttons are now active.";
+                } else if (lowerText.includes("lonely") || lowerText.includes("stress")) {
+                    reply = "I'm so sorry things are feeling so heavy right now. I know I'm just an AI, but I really am here to support you.";
+                } else if (messageCount === 0) {
+                    reply = "Thank you for sharing that. I'm so glad we can talk like this. What feels most helpful for you to chat about today?";
+                } else {
+                    reply = aiReplies[Math.floor(Math.random() * aiReplies.length)];
+                }
+                messageCount++;
+                addMessage(reply, false);
+            }, 1500);
+        }
+
+        function handleEnter(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function sendQuickReply(text) {
+            document.getElementById("user-input").value = text;
+            sendMessage();
+        }
+
+        // --- Motor Accessibility: Dwell Click ---
+        let dwellTimeout;
+        let dwellTarget = null;
+        let dwellProgressBar = null;
+
+        document.addEventListener('mousemove', (e) => {
+            clearTimeout(dwellTimeout);
+            if (!motorModeEnabled) return;
+            
+            if (dwellTarget && dwellProgressBar) {
+                dwellProgressBar.style.transition = 'none';
+                dwellProgressBar.style.width = '0%';
+                dwellProgressBar.remove();
+                dwellProgressBar = null;
+                dwellTarget = null;
+            }
+
+            const target = e.target.closest('button');
+            if (target) {
+                dwellTarget = target;
+                
+                dwellProgressBar = document.createElement('div');
+                dwellProgressBar.className = 'dwell-progress';
+                dwellTarget.appendChild(dwellProgressBar);
+                
+                // Trigger reflow for transition
+                void dwellTarget.offsetWidth;
+                // Restore transition, set to 100%
+                dwellProgressBar.style.transition = 'width 2s linear';
+                dwellProgressBar.style.width = '100%';
+
+                dwellTimeout = setTimeout(() => {
+                    if (dwellTarget) {
+                        dwellProgressBar.style.background = 'rgba(72, 187, 120, 0.9)';
+                        dwellTarget.click();
+                    }
+                }, 2000);
+            }
+        });
+
+        // --- Initialization ---
+        window.onload = () => {
+            setTimeout(() => {
+                addMessage("Hello! I am MindMate—your AI Accessibility Assistant. 💙 I am here to help.\n\nHow can I assist you today? (You can say things like 'disable motor mode', or use your voice to ask for help!)", false);
+            }, 800);
+        };
+    </script>
+</body>
+</html>
